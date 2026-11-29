@@ -67,8 +67,8 @@ function toc_update_release(): array
  */
 function toc_update_check($update, array $plugin_data, string $plugin_file)
 {
-	// An update replaces the plugin folder, so a folder linked to a working copy is never updated
-	if ($plugin_file !== plugin_basename(dirname(__DIR__) . '/twee-cache.php') or is_link(WP_PLUGIN_DIR . '/' . dirname($plugin_file))) {
+	// An update replaces the plugin folder, so a folder linked to a working copy is never updated. The real path finds a symlink and a Windows junction, for which is_link() returns false.
+	if ($plugin_file !== plugin_basename(dirname(__DIR__) . '/twee-cache.php') or dirname((string) realpath(WP_PLUGIN_DIR . '/' . dirname($plugin_file))) !== realpath(WP_PLUGIN_DIR)) {
 		return $update;
 	}
 

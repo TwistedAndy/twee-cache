@@ -107,20 +107,41 @@ function toc_settings_action(): void
 			wp_cache_switch_to_blog($blog_id);
 		}
 
-		add_settings_error('toc', 'toc_clean', count($names) . ($group === '' ? ' groups' : ' keys') . ' cleaned.', 'success');
+		add_settings_error('toc', 'toc_clean', count($names) . ($group === '' ? ' group' : ' key') . (count($names) === 1 ? '' : 's') . ' cleaned.', 'success');
 
 		return;
 	}
 
-	if (empty($_POST['toc_save'])) {
+	// The form posts to the URL of the page, which can still have toc_saved
+	if (!empty($_GET['toc_saved']) and empty($_POST)) {
+		add_settings_error('toc', 'toc_save', 'Settings saved.', 'success');
+	}
+
+	if (empty($_POST['toc_save']) and empty($_POST['toc_enable'])) {
 		return;
 	}
 
 	check_admin_referer('toc_settings');
 
-	$result = toc_settings_save(toc_settings_get(wp_unslash($_POST)), toc_dropin_engine() !== '');
+	$enable = !empty($_POST['toc_enable']);
 
-	add_settings_error('toc', 'toc_save', $result['ok'] ? 'Settings saved.' : $result['message'], $result['ok'] ? 'success' : 'error');
+	if ($enable and file_exists(WP_CONTENT_DIR . '/object-cache.php')) {
+		add_settings_error('toc', 'toc_save', 'An object cache is already installed. Disable it first.', 'error');
+
+		return;
+	}
+
+	$result = toc_settings_save(toc_settings_get(wp_unslash($_POST)), $enable or toc_dropin_engine() !== '');
+
+	if (!$result['ok']) {
+		add_settings_error('toc', 'toc_save', $result['message'], 'error');
+
+		return;
+	}
+
+	// The next request loads the new drop-in, so the page and the Admin Bar show the new engine. A refresh does not send the form again.
+	wp_safe_redirect(add_query_arg('toc_saved', 1));
+	exit;
 }
 
 
@@ -138,8 +159,7 @@ function toc_settings_page(): void
 
 	echo '<div class="wrap cache_box"><h1>Cache Settings</h1>';
 
-	// The cache is flushed after a save, so the notices of the save show in the same request and not through a transient after a redirect.
-	// WordPress shows them under Settings, but not in the Network Admin.
+	// The cache is flushed after a save, so a successful save sends the toc_saved query argument and not a transient. WordPress shows the notices under Settings, but not in the Network Admin.
 	if (is_network_admin()) {
 		settings_errors('toc');
 	}
@@ -262,8 +282,8 @@ function toc_settings_page(): void
 	$detected = toc_settings_detect();
 	$found = toc_settings_get($detected['values']);
 
-	// The form keeps its values after a test and after a save that failed. The test does not save them.
-	if (!empty($_POST['toc_test']) or !empty($_POST['toc_save'])) {
+	// The form keeps its values after a test, and after a save or an enable that failed. The test does not save them.
+	if (!empty($_POST['toc_test']) or !empty($_POST['toc_save']) or !empty($_POST['toc_enable'])) {
 		check_admin_referer('toc_settings');
 
 		$settings = toc_settings_get(wp_unslash($_POST));
@@ -327,7 +347,7 @@ function toc_settings_page(): void
 	} elseif (file_exists(WP_CONTENT_DIR . '/object-cache.php')) {
 		$status = '<span class="caption caption_error">Another plugin installed wp-content/object-cache.php</span><div class="buttons"><a class="button" href="' . esc_url(wp_nonce_url(add_query_arg('toc_action', 'disable_other'), 'toc_action')) . '" title="Rename the drop-in to wp-content/_old_object-cache.php. Restore Old Cache renames it back.">Disable Other Cache</a></div>';
 	} else {
-		$status = '<span class="caption">Off</span><div class="buttons"><a class="button button-primary" href="' . esc_url(wp_nonce_url(add_query_arg('toc_action', 'enable_' . $settings['handler']), 'toc_action')) . '" title="Test the saved settings, install the drop-in and flush the cache">Enable Cache</a>' . $restore . '</div>';
+		$status = '<span class="caption">Off</span><div class="buttons"><button type="submit" name="toc_enable" value="1" class="button button-primary" title="Test and save the values of the form, install the drop-in and flush the cache">Enable Cache</button>' . $restore . '</div>';
 	}
 
 	foreach (TOC_SETTINGS as $section => $fields) {
@@ -523,7 +543,7 @@ function toc_settings_detect(): array
 		if ($variable === 'REDIS_URL') {
 			$urls[$variable] = $value;
 		} else {
-			$values += [str_replace(['REDIS_', 'CACHE_'], 'redis_', $variable) => $value];
+			$values += [strtolower(str_replace(['REDIS_', 'CACHE_'], 'redis_', $variable)) => $value];
 			$sources[] = $variable;
 		}
 	}
@@ -756,8 +776,11 @@ function toc_settings_save(array $settings, bool $install): array
 		}
 	}
 
+	$supported = toc_settings_supported();
+
+	// A switch that the server does not support is not saved, so it turns on by default when the server supports it
 	foreach ($settings as $name => $value) {
-		if (defined('WP_' . strtoupper($name)) or ($name === 'memcached_servers' and !empty($GLOBALS['memcached_servers']))) {
+		if (defined('WP_' . strtoupper($name)) or ($name === 'memcached_servers' and !empty($GLOBALS['memcached_servers'])) or (isset($supported[$name]) and !$supported[$name])) {
 			unset($settings[$name]);
 		}
 	}

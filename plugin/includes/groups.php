@@ -122,6 +122,8 @@ function toc_groups_scan(string $group = ''): array
 	try {
 		if ($engine === 'redis') {
 			$redis = $handler['redis'];
+			// The key of a group hash is the key salt, the value format and the group with the site ID: salt:format:group. The hashes of another format stay from before a change of the settings, and the handler does not read them.
+			$prefix .= $handler['key_format'] . ':';
 			$pattern = addcslashes($prefix, '*?[]\\') . '*';
 			$iterator = null;
 
@@ -143,8 +145,12 @@ function toc_groups_scan(string $group = ''): array
 				$replies = $pipeline->exec();
 
 				foreach ($keys as $index => $key) {
-					// The key of a group hash is the key salt, the value format and the group with the site ID: salt:format:group
-					$name = explode(':', substr($key, strlen($prefix)), 2)[1] ?? '';
+					// HLEN fails on a key that is not a hash, so the key is not a group of the handler
+					if ($replies[$index * 2] === false) {
+						continue;
+					}
+
+					$name = substr($key, strlen($prefix));
 
 					$groups[$name]['keys'] = ($groups[$name]['keys'] ?? 0) + (int) $replies[$index * 2];
 					$groups[$name]['bytes'] = ($groups[$name]['bytes'] ?? 0) + (int) $replies[$index * 2 + 1];
@@ -153,6 +159,7 @@ function toc_groups_scan(string $group = ''): array
 		} elseif ($engine === 'memcached') {
 			// The key of a value is the key salt with the site version, the group with the site ID, the group version and the key: salt_site:group:version:key
 			$versions = [];
+			$chunks = [];
 
 			foreach ($handler['memcached']->getServerList() as $server) {
 				$address = $server['port'] ? 'tcp://' . $server['host'] . ':' . $server['port'] : 'unix://' . $server['host'];
@@ -202,6 +209,13 @@ function toc_groups_scan(string $group = ''): array
 					}
 
 					if (preg_match('/^(.+?):([0-9a-f]{16}):/', $rest, $match)) {
+						// The handler keeps a large value in chunks: key_chunk_{generation}_{index}. A chunk adds its size to the group, but it is not a key of the group.
+						if (preg_match('/_chunk_[0-9a-f]{16}_\d+$/', $rest)) {
+							$chunks[$match[1]][$match[2]] = ($chunks[$match[1]][$match[2]] ?? 0) + $size;
+
+							continue;
+						}
+
 						$versions[$match[1]][$match[2]][] = $size;
 
 						if ($match[1] === $group) {
@@ -223,11 +237,13 @@ function toc_groups_scan(string $group = ''): array
 
 			foreach ($versions as $name => $sizes) {
 				foreach ($sizes as $version => $values) {
+					$bytes = array_sum($values) + ($chunks[$name][$version] ?? 0);
+
 					if ($version === ($current[$version_keys[$name]] ?? '')) {
-						$groups[$name] = ['keys' => count($values), 'bytes' => array_sum($values)];
+						$groups[$name] = ['keys' => count($values), 'bytes' => $bytes];
 					} else {
 						$stale['keys'] += count($values);
-						$stale['bytes'] += array_sum($values);
+						$stale['bytes'] += $bytes;
 					}
 				}
 			}

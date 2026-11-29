@@ -37,7 +37,7 @@ function toc_admin_action(): void
 
 	$dropin_file = WP_CONTENT_DIR . '/object-cache.php';
 	$old_file = WP_CONTENT_DIR . '/_old_object-cache.php';
-	$redirect_url = remove_query_arg(['toc_action', '_wpnonce']);
+	$redirect_url = remove_query_arg(['toc_action', '_wpnonce', 'toc_saved']);
 
 	if ($action === 'disable') {
 		if (toc_dropin_engine() !== '' and !@unlink($dropin_file)) {

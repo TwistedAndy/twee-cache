@@ -71,7 +71,8 @@ When the cache is on, the plugin writes the settings into `wp-content/object-cac
 
 - **Test Connection** connects to the backend with the values of the form, then writes, reads and deletes a test key. It does not save the values. When the test fails, the message gives the reason, such as a missing Redis password or a Memcached timeout.
 - **Save Changes** tests the new values when the cache is on, and saves them only when the test passes. Then the plugin writes the drop-in again.
-- **Enable Cache** tests the saved values and installs the drop-in. **Disable Cache** removes the drop-in.
+- **Enable Cache** tests and saves the values of the form, then installs the drop-in. **Disable Cache** removes the drop-in.
+- A switch that the server does not support, such as compression, is not saved. When the server supports it later, the switch is on by default.
 - When another plugin installed `wp-content/object-cache.php`, **Disable Other Cache** renames this file to `_old_object-cache.php` and flushes its cache. WordPress does not load the renamed file, so you can enable Twee Cache. The plugin does not rename the file when `_old_object-cache.php` already exists.
 - **Restore Old Cache** removes the drop-in of Twee Cache and renames `_old_object-cache.php` back to `object-cache.php`. The old cache is empty after the restore, because nothing writes to it while its drop-in is off. Deactivation of the plugin also restores the old drop-in.
 - **Reset Connection** fills the connection fields of Redis or Memcached with the found values or the defaults. It does not save the values.
@@ -117,9 +118,9 @@ The values can contain private data, such as the options of plugins. Only a user
 
 The backends give the data in different ways:
 
-- **Redis** keeps each group in a hash. The size of a group is an estimate from 5 of its fields (`MEMORY USAGE`), so the tab does not block Redis on a large group.
+- **Redis** keeps each group in a hash. The size of a group is an estimate from 5 of its fields (`MEMORY USAGE`), so the tab does not block Redis on a large group. The tab shows only the hashes of the current format.
 - **APCu** gives the memory of each key.
-- **Memcached** cannot list its keys through the PHP extension, so the tab sends `lru_crawler metadump all` to each server. A flush changes the version of the site or the group. The keys of old versions stay until they expire or Memcached evicts them, and the tab shows them as stale keys.
+- **Memcached** cannot list its keys through the PHP extension, so the tab sends `lru_crawler metadump all` to each server. A flush changes the version of the site or the group. The keys of old versions stay until they expire or Memcached evicts them, and the tab shows them as stale keys. The chunks of a large value add to the size of its group, but they are not keys in the list.
 
 ## Query Monitor
 
@@ -139,7 +140,7 @@ All values are optional. Define the constants in `wp-config.php`, before WordPre
 
 ### All backends
 
-- `WP_CACHE_KEY_SALT` - The namespace of the cache keys. Default: `DB_NAME` and `$table_prefix`, so the web, Cron and WP-CLI requests of a site use the same keys. Characters other than letters, digits and underscores change to underscores. Memcached and APCu change a salt of more than 20 characters to its first 12 characters and 8 characters of its MD5 hash.
+- `WP_CACHE_KEY_SALT` - The namespace of the cache keys. Default: `DB_NAME` and `$table_prefix`, so the web, Cron and WP-CLI requests of a site use the same keys. In the default salt, characters other than letters, digits and underscores change to underscores. A salt that you set stays as it is, so a Redis ACL can use it as the key pattern. Memcached and APCu change a salt of more than 20 characters to its first 12 characters and 8 characters of its MD5 hash.
 
 ### Redis
 

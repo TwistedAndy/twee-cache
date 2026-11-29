@@ -327,9 +327,15 @@ class WP_Object_Cache {
 		}
 	}
 
-	public function get(int|string $key, string $group = 'default', bool|null $force = false, &$found = null): mixed
+	public function get(int|string|null $key, ?string $group = 'default', bool|null $force = false, &$found = null): mixed
 	{
-		if ($group === '') {
+		if ($key === null) {
+			$found = false;
+
+			return false;
+		}
+
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -363,14 +369,16 @@ class WP_Object_Cache {
 			return $value;
 		}
 
+		// A forced read skips the runtime cache, so drop its stale value
+		unset($this->cache[$group][$key]);
 		$this->cache_misses++;
 
 		return false;
 	}
 
-	public function get_multiple(array $keys, string $group = 'default', $force = false): array
+	public function get_multiple(array $keys, ?string $group = 'default', $force = false): array
 	{
-		if ($group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -383,9 +391,13 @@ class WP_Object_Cache {
 		return $values;
 	}
 
-	public function set(int|string $key, mixed $data, string $group = 'default', int $expire = 0): bool
+	public function set(int|string|null $key, mixed $data, ?string $group = 'default', int $expire = 0): bool
 	{
-		if ($group === '') {
+		if ($key === null) {
+			return false;
+		}
+
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -418,9 +430,9 @@ class WP_Object_Cache {
 		return $stored;
 	}
 
-	public function set_multiple(array $data, string $group = 'default', int $expire = 0): array
+	public function set_multiple(array $data, ?string $group = 'default', int $expire = 0): array
 	{
-		if ($group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -433,13 +445,17 @@ class WP_Object_Cache {
 		return $values;
 	}
 
-	public function add(int|string $key, mixed $data, string $group = 'default', int $expire = 0): mixed
+	public function add(int|string|null $key, mixed $data, ?string $group = 'default', int $expire = 0): bool
 	{
+		if ($key === null) {
+			return false;
+		}
+
 		if (wp_suspend_cache_addition()) {
 			return false;
 		}
 
-		if ($group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -472,7 +488,7 @@ class WP_Object_Cache {
 		return true;
 	}
 
-	public function add_multiple(array $data, string $group = 'default', int $expire = 0): array
+	public function add_multiple(array $data, ?string $group = 'default', int $expire = 0): array
 	{
 		$values = [];
 
@@ -483,9 +499,13 @@ class WP_Object_Cache {
 		return $values;
 	}
 
-	public function replace(int|string $key, mixed $data, string $group = 'default', int $expire = 0): bool
+	public function replace(int|string|null $key, mixed $data, ?string $group = 'default', int $expire = 0): bool
 	{
-		if ($group === '') {
+		if ($key === null) {
+			return false;
+		}
+
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -511,9 +531,13 @@ class WP_Object_Cache {
 		return $this->set($key, $data, $group, $expire);
 	}
 
-	public function delete(int|string $key, string $group = 'default'): bool
+	public function delete(int|string|null $key, ?string $group = 'default'): bool
 	{
-		if ($group === '') {
+		if ($key === null) {
+			return false;
+		}
+
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -535,7 +559,7 @@ class WP_Object_Cache {
 		return ($deleted or $deleted_runtime);
 	}
 
-	public function delete_multiple(array $keys, string $group = 'default'): array
+	public function delete_multiple(array $keys, ?string $group = 'default'): array
 	{
 		$values = [];
 
@@ -546,9 +570,13 @@ class WP_Object_Cache {
 		return $values;
 	}
 
-	public function incr(int|string $key, int $offset = 1, string $group = 'default'): int|bool
+	public function incr(int|string|null $key, int $offset = 1, ?string $group = 'default'): int|bool
 	{
-		if ($group === '') {
+		if ($key === null) {
+			return false;
+		}
+
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -589,7 +617,7 @@ class WP_Object_Cache {
 		return false;
 	}
 
-	public function decr(int|string $key, int $offset = 1, string $group = 'default'): int|bool
+	public function decr(int|string|null $key, int $offset = 1, ?string $group = 'default'): int|bool
 	{
 		return $this->incr($key, -$offset, $group);
 	}
@@ -614,9 +642,9 @@ class WP_Object_Cache {
 		return true;
 	}
 
-	public function flush_group(string $group): bool
+	public function flush_group(?string $group): bool
 	{
-		if ($group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 

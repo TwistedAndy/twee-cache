@@ -430,7 +430,7 @@ class WP_Object_Cache
 			return false;
 		}
 
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -495,7 +495,7 @@ class WP_Object_Cache
 
 	public function get_multiple(array $keys, ?string $group = 'default', bool $force = false): array
 	{
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -546,6 +546,8 @@ class WP_Object_Cache
 				$cached_value = $cached_values[$key] ?? false;
 
 				if ($cached_value === false) {
+					// A forced read skips the runtime cache, so drop its stale value
+					unset($this->cache[$group][$key]);
 					$this->cache_misses++;
 					$values[$key] = false;
 					continue;
@@ -553,6 +555,7 @@ class WP_Object_Cache
 
 				if (is_array($cached_value) and array_key_exists('_d', $cached_value)) {
 					if ($this->is_expired($cached_value, $time)) {
+						unset($this->cache[$group][$key]);
 						$expired[] = $key;
 						$this->cache_misses++;
 						$values[$key] = false;
@@ -591,7 +594,7 @@ class WP_Object_Cache
 			return false;
 		}
 
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -616,7 +619,7 @@ class WP_Object_Cache
 
 	public function set_multiple(array $data, ?string $group = 'default', int $expire = 0): array
 	{
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -665,7 +668,7 @@ class WP_Object_Cache
 			return false;
 		}
 
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -736,7 +739,7 @@ class WP_Object_Cache
 			return false;
 		}
 
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -778,7 +781,7 @@ class WP_Object_Cache
 			return false;
 		}
 
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -828,7 +831,7 @@ class WP_Object_Cache
 			return false;
 		}
 
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 
@@ -933,7 +936,7 @@ class WP_Object_Cache
 
 	public function flush_group(?string $group): bool
 	{
-		if ($group === null or $group === '') {
+		if (empty($group)) {
 			$group = 'default';
 		}
 

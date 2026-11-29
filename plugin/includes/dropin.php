@@ -158,6 +158,7 @@ function toc_dropin_test(string $engine, array $settings): array
 
 			$memcached->setOption(Memcached::OPT_NO_BLOCK, false);
 			$memcached->setOption(Memcached::OPT_NOREPLY, false);
+			$memcached->setOption(Memcached::OPT_BINARY_PROTOCOL, true);
 			$memcached->setOption(Memcached::OPT_CONNECT_TIMEOUT, max(1, (int) $settings['memcached_connect_timeout']));
 			$memcached->setOption(Memcached::OPT_SEND_TIMEOUT, max(0, (int) $settings['memcached_send_timeout']) * 1000);
 			$memcached->setOption(Memcached::OPT_RECV_TIMEOUT, max(0, (int) $settings['memcached_recv_timeout']) * 1000);
