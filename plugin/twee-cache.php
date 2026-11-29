@@ -69,12 +69,20 @@ register_activation_hook(__FILE__, function(): void {
 /**
  * Remove the drop-in and the flush marker on deactivation. A drop-in of another plugin stays.
  *
+ * The drop-in that Disable Other Cache renamed to _old_object-cache.php goes back to object-cache.php.
  * The settings stay in the toc_settings site option for the next activation.
  */
 register_deactivation_hook(__FILE__, function(): void {
+	$dropin_file = WP_CONTENT_DIR . '/object-cache.php';
+	$old_file = WP_CONTENT_DIR . '/_old_object-cache.php';
+
 	if (toc_dropin_engine() !== '') {
 		wp_cache_flush();
-		@unlink(WP_CONTENT_DIR . '/object-cache.php');
+		@unlink($dropin_file);
+	}
+
+	if (is_file($old_file) and !file_exists($dropin_file) and @rename($old_file, $dropin_file)) {
+		toc_dropin_invalidate();
 	}
 
 	@unlink(WP_CONTENT_DIR . '/cache-flush');

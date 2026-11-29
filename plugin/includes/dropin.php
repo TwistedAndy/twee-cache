@@ -70,12 +70,22 @@ function toc_dropin_install(): bool
 		return false;
 	}
 
-	// OPcache can keep the old drop-in when it does not examine the file time
-	if (function_exists('opcache_invalidate')) {
-		opcache_invalidate($dropin_file, true);
-	}
+	toc_dropin_invalidate();
 
 	return true;
+}
+
+
+/**
+ * Remove wp-content/object-cache.php from OPcache after the file changed
+ *
+ * OPcache can keep the old drop-in when it does not examine the file time.
+ */
+function toc_dropin_invalidate(): void
+{
+	if (function_exists('opcache_invalidate')) {
+		opcache_invalidate(WP_CONTENT_DIR . '/object-cache.php', true);
+	}
 }
 
 

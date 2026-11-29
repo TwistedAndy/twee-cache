@@ -26,8 +26,8 @@ The plugin then makes sure that the backend is available, saves the settings, wr
 
 - To change the backend, select **Disable Cache** first, then enable the other backend.
 - To change the connection, open **Settings → Cache Settings**. On multisite, the page is in **Network Admin → Settings**. See [Cache Settings](#cache-settings).
-- When you deactivate the plugin, it removes the drop-in and `wp-content/cache-flush`. The saved settings stay for the next activation.
-- If another plugin installed `wp-content/object-cache.php`, the menu shows **Another object cache is installed**. Twee Cache does not change or remove that file.
+- When you deactivate the plugin, it removes the drop-in and `wp-content/cache-flush`. Then it renames `wp-content/_old_object-cache.php` back to `object-cache.php`, if **Disable Other Cache** renamed it. The saved settings stay for the next activation.
+- If another plugin installed `wp-content/object-cache.php`, the menu shows **Another object cache is installed**. Twee Cache changes that file only when you select **Disable Other Cache**.
 
 ### Drop-in without the plugin
 
@@ -54,6 +54,7 @@ The **Object Cache** menu shows to administrators. On multisite, only users with
 - The engine, and if the drop-in is connected to the backend.
 - The hit ratio with the hits and misses, and the backend reads of the page, such as **Redis reads**.
 - With the plugin: **Settings**, and **Disable Cache**.
+- With the plugin, when another plugin installed `wp-content/object-cache.php`: **Disable Other Cache**. After this, the menu shows **Restore Old Cache**. Refer to [Cache Settings](#cache-settings).
 
 These values need no request to the backend. In wp-admin, the Admin Bar shows before most of the page, so the values of the page are not complete.
 
@@ -71,6 +72,8 @@ When the cache is on, the plugin writes the settings into `wp-content/object-cac
 - **Test Connection** connects to the backend with the values of the form, then writes, reads and deletes a test key. It does not save the values. When the test fails, the message gives the reason, such as a missing Redis password or a Memcached timeout.
 - **Save Changes** tests the new values when the cache is on, and saves them only when the test passes. Then the plugin writes the drop-in again.
 - **Enable Cache** tests the saved values and installs the drop-in. **Disable Cache** removes the drop-in.
+- When another plugin installed `wp-content/object-cache.php`, **Disable Other Cache** renames this file to `_old_object-cache.php` and flushes its cache. WordPress does not load the renamed file, so you can enable Twee Cache. The plugin does not rename the file when `_old_object-cache.php` already exists.
+- **Restore Old Cache** removes the drop-in of Twee Cache and renames `_old_object-cache.php` back to `object-cache.php`. The old cache is empty after the restore, because nothing writes to it while its drop-in is off. Deactivation of the plugin also restores the old drop-in.
 - **Reset Connection** fills the connection fields of Redis or Memcached with the found values or the defaults. It does not save the values.
 - After **Save Changes** and **Enable Cache**, the drop-in flushes the cache before its first read. Thus, values in an old format or from another backend do not stay in the cache.
 - A constant in `wp-config.php` wins over the value on the page, and the page shows its field as read-only.

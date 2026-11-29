@@ -319,12 +319,15 @@ function toc_settings_page(): void
 	// The Enter key selects the first submit button of the form, so it must be Save Changes and not a button of a section
 	echo '<button type="submit" name="toc_save" value="1" hidden></button>';
 
+	// The drop-in of another plugin that Disable Other Cache renamed
+	$restore = is_file(WP_CONTENT_DIR . '/_old_object-cache.php') ? '<a class="button" href="' . esc_url(wp_nonce_url(add_query_arg('toc_action', 'restore'), 'toc_action')) . '" title="Remove the drop-in of Twee Cache and rename wp-content/_old_object-cache.php back to object-cache.php">Restore Old Cache</a>' : '';
+
 	if ($engine !== '') {
-		$status = '<span class="caption caption_success">On</span><div class="buttons"><a class="button" href="' . esc_url(wp_nonce_url(add_query_arg('toc_action', 'disable'), 'toc_action')) . '" title="Remove the drop-in">Disable Cache</a></div>';
+		$status = '<span class="caption caption_success">On</span><div class="buttons"><a class="button" href="' . esc_url(wp_nonce_url(add_query_arg('toc_action', 'disable'), 'toc_action')) . '" title="Remove the drop-in">Disable Cache</a>' . $restore . '</div>';
 	} elseif (file_exists(WP_CONTENT_DIR . '/object-cache.php')) {
-		$status = '<span class="caption caption_error">Another plugin installed wp-content/object-cache.php</span>';
+		$status = '<span class="caption caption_error">Another plugin installed wp-content/object-cache.php</span><div class="buttons"><a class="button" href="' . esc_url(wp_nonce_url(add_query_arg('toc_action', 'disable_other'), 'toc_action')) . '" title="Rename the drop-in to wp-content/_old_object-cache.php. Restore Old Cache renames it back.">Disable Other Cache</a></div>';
 	} else {
-		$status = '<span class="caption">Off</span><div class="buttons"><a class="button button-primary" href="' . esc_url(wp_nonce_url(add_query_arg('toc_action', 'enable_' . $settings['handler']), 'toc_action')) . '" title="Test the saved settings, install the drop-in and flush the cache">Enable Cache</a></div>';
+		$status = '<span class="caption">Off</span><div class="buttons"><a class="button button-primary" href="' . esc_url(wp_nonce_url(add_query_arg('toc_action', 'enable_' . $settings['handler']), 'toc_action')) . '" title="Test the saved settings, install the drop-in and flush the cache">Enable Cache</a>' . $restore . '</div>';
 	}
 
 	foreach (TOC_SETTINGS as $section => $fields) {
