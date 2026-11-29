@@ -6,8 +6,8 @@
  *
  * @package TweeCache
  * @author  Andrii Toniievych
- * @version 1.5.1
- * @license https://opensource.org/license/mit MIT
+ * @version 1.5.2
+ * @license https://opensource.org/license/mit
  * @link    https://github.com/TwistedAndy/twee-cache
  */
 

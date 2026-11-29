@@ -42,7 +42,7 @@ If you activate the plugin later, it uses the copy as its own drop-in. **Save Ch
 
 ### Updates
 
-New releases show in **Dashboard → Updates**. The drop-in of the plugin loads the handler from the plugin folder, so an update of the plugin also updates the cache code.
+New releases show in **Dashboard → Updates**. The drop-in of the plugin loads the handler from the plugin folder, so an update of the plugin also updates the cache code. A plugin folder that is a symlink or a Windows junction, such as a link to a working copy, gets no updates.
 
 While an update replaces the plugin folder, the drop-in finds no handler. Then WordPress uses its own cache, and the drop-in creates `wp-content/cache-flush`. The next request that finds the handler flushes the cache, so the backend does not keep values that changed in the database.
 

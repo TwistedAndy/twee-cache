@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.5.2
+
+- When another plugin installed `wp-content/object-cache.php`, the **Cache Settings** page and the **Object Cache** menu show **Disable Other Cache**. It renames the file to `_old_object-cache.php` and flushes its cache. Then you can enable Twee Cache.
+- **Restore Old Cache** removes the drop-in of Twee Cache and renames `_old_object-cache.php` back to `object-cache.php`. When you deactivate the plugin, it also restores the old drop-in.
+- **Enable Cache** on the **Cache Settings** page tests and saves the values of the form. Before, it used the saved values and ignored a change of the **Handler** field.
+- After **Save Changes** and **Enable Cache**, the page opens again. Thus, the page and the Admin Bar show the new engine, and a refresh does not send the form again.
+- A switch that the server does not support, such as compression, is not saved. When the server supports it later, the switch is on by default.
+- The **Statistics** tab shows only the Redis hashes of the current format. The chunks of a large Memcached value add to the size of their group, but they are not keys in the list.
+
+Fixes:
+
+- The page did not use the `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `CACHE_HOST`, `CACHE_PORT` and `CACHE_PASSWORD` environment variables.
+- On Memcached and APCu, a `null` key or group caused a fatal error. Now a `null` key returns `false`, and a `null` group is the `default` group, as on Redis.
+- On Memcached, a counter below 0 was read back as a string, and `wp_cache_incr()` failed on it. In a non-persistent group, `wp_cache_incr()` and `wp_cache_decr()` returned 1 or -1 for a value that is not a number. Now they return `false`.
+- When `wp_cache_get()` with `$force` found no value, the next `wp_cache_get()` of the request returned the old value from memory.
+- **Test Connection** failed on Memcached when the key salt had a space. Now it uses the binary protocol, as the drop-in does.
+- WordPress offered updates for a plugin folder that is a Windows junction to a working copy. An update replaces the folder, so it can delete the files of the working copy.
+- After you cleaned 1 key, the notice said "1 keys cleaned".
+
 ## 1.5.1
 
 - The drop-in adds the **Object Cache** menu to the Admin Bar without the plugin. The menu has **Clean Cache**, the engine, the hit ratio and the backend reads of the page. The plugin adds **Settings** and **Disable Cache** to it.
